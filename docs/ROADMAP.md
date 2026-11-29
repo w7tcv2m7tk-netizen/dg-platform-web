@@ -1013,3 +1013,8 @@ baseline, not the unpublished follow-up. Source is IMPLEMENTED locally; hosted
 follow-up and Production verification remain BLOCKED. Publish existing #1040 only
 under the controlled release gate, require fresh CI and protected hosted
 acceptance, then separately approve dependency merges/Production deployment.
+
+
+## 29 November 2026 — notification security-test recovery (LOCAL ONLY)
+
+Requirement `platform.auth`. Isolated repair based on `567d79407f086cb156333ddea1432d80a6c69f82`: restore the missing original notification-recipient test from `05f9ad9a`, preserve mandatory security/prebuild invocation, add actual-module behavioural and negative mutation controls. Runtime notification behaviour unchanged. See [provenance, verification and owner-only Preview procedure](commerce/release-1025/NOTIFICATION-TEST-RECOVERY-20261129.md). Focused 17/17, affected security 98/98, TypeScript and changed-test lint passed locally with network denied. Separate read-only reviewer accepted test scope. Full isolated npm build (including prebuild) passed 458/458 pages with network denied and no credentials. Final local commit is recorded in the assignment's published report; hosted/source-owner acceptance remains BLOCKED pending owner review. No Preview deployment or configuration, Neon access, Production action, PR update or source promotion is authorised.
