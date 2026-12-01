@@ -296,8 +296,8 @@ export async function buildOpportunityReportPdfFromSnapshot(loaded: OpportunityR
   gy = para(ex, concise(clean(model.offering, "The public evidence did not establish a reliable offer description."), 110), W - M - 168, gy, 160, fonts.body, 7.2, BODY, 1.3) - 9;
   eyebrow(ex, "Audience", W - M - 168, gy, fonts, MUTED, 6.1); gy -= 11;
   para(ex, (Array.isArray(model.audiences) ? model.audiences.slice(0, 3).join(" · ") : "Not reliably identified"), W - M - 168, gy, 160, fonts.body, 7, BODY, 1.25);
-  eyebrow(ex, "Three evidence-backed insights", M, Math.max(470, summaryEnd - 20), fonts, PURPLE, 6.5);
-  const insightTop = 452;
+  const insightTop = Math.min(452, summaryEnd - 30);
+  eyebrow(ex, "Three evidence-backed insights", M, insightTop + 18, fonts, PURPLE, 6.5);
   priorities.slice(0, 3).forEach((priority, i) => {
     const x = M + i * (CW + 8) / 3;
     const width = (CW - 16) / 3;
@@ -308,17 +308,20 @@ export async function buildOpportunityReportPdfFromSnapshot(loaded: OpportunityR
     para(ex, insightLine(priority, industry.key), x + 12, insightTop - 67, width - 24, fonts.body, 6.9, BODY, 1.22);
     text(ex, priority.evidenceLabel, x + 12, insightTop - 112, 6.1, fonts.bold, PURPLE);
   });
-  const contextY = 300;
+  const contextY = Math.min(300, insightTop - 143);
   text(ex, "Business context", M, contextY, 13, fonts.serifBold, SLATE);
-  para(ex, concise(`The public evidence points to ${clean(model.offering, "the public offer")}. The report does not assume unconfirmed services.`, 190), M, contextY - 18, 220, fonts.body, 7.2, BODY, 1.35);
+  const businessContextEnd = para(ex, concise(`The public evidence points to ${clean(model.offering, "the public offer")}. The report does not assume unconfirmed services.`, 190), M, contextY - 18, 220, fonts.body, 7.2, BODY, 1.35);
   text(ex, "How to read this report", M + 260, contextY, 13, fonts.serifBold, SLATE);
-  para(ex, "This is a public-evidence snapshot, not a CRM, Google Business Profile or analytics audit. Gaps are evidence to discuss, not proof of commercial failure. Private systems can change the next step.", M + 260, contextY - 18, 235, fonts.body, 7.2, BODY, 1.35);
-  ex.drawRectangle({ x: M, y: 105, width: CW, height: 105, color: NAVY });
-  eyebrow(ex, "Commercial thesis", M + 18, 188, fonts, GOLD, 6.3);
-  para(ex, thesisFor(industry.key), M + 18, 168, 340, fonts.serifBold, 10.5, WHITE, 1.2);
-  text(ex, "Evidence boundary", M + 382, 188, 6.3, fonts.bold, GOLD);
-  para(ex, `${freshnessLabel} · public web only`, M + 382, 172, 120, fonts.body, 6.3, LAV, 1.2);
-  para(ex, "No customer contact, CRM or private data used.", M + 382, 145, 120, fonts.body, 6, LAV, 1.2);
+  const readingContextEnd = para(ex, "This is a public-evidence snapshot, not a CRM, Google Business Profile or analytics audit. Gaps are evidence to discuss, not proof of commercial failure. Private systems can change the next step.", M + 260, contextY - 18, 235, fonts.body, 7.2, BODY, 1.35);
+  const thesisTop = Math.min(210, Math.min(businessContextEnd, readingContextEnd) - 12);
+  const thesisBottom = thesisTop - 105;
+  if (thesisBottom < 70) throw new RangeError("Executive assessment exceeds its seven-page layout capacity");
+  ex.drawRectangle({ x: M, y: thesisBottom, width: CW, height: 105, color: NAVY });
+  eyebrow(ex, "Commercial thesis", M + 18, thesisTop - 22, fonts, GOLD, 6.3);
+  para(ex, thesisFor(industry.key), M + 18, thesisTop - 42, 340, fonts.serifBold, 10.5, WHITE, 1.2);
+  text(ex, "Evidence boundary", M + 382, thesisTop - 22, 6.3, fonts.bold, GOLD);
+  para(ex, `${freshnessLabel} · public web only`, M + 382, thesisTop - 38, 120, fonts.body, 6.3, LAV, 1.2);
+  para(ex, "No customer contact, CRM or private data used.", M + 382, thesisTop - 65, 120, fonts.body, 6, LAV, 1.2);
   footer(ex, 2, 7, fonts, logo);
 
   // 03 · Digital health
@@ -456,24 +459,40 @@ export async function buildOpportunityReportPdfFromSnapshot(loaded: OpportunityR
     para(ev, finding.observed || finding.detail || "No direct observation was recorded.", x + 12, top - 57, 220, fonts.body, 6.8, BODY, 1.2);
     text(ev, concise(clean(finding.source, "Public website observation"), 64), x + 12, top - 104, 6.1, fonts.body, MUTED);
   });
-  ev.drawRectangle({ x: M, y: 105, width: CW, height: 300, color: NAVY });
+  const methodColumns = [
+    { title: "How to read the score", body: `Source coverage ${sourceCoverage}%. Pillar coverage ${pillarCoverage}%. Confidence ${confidence}. The score is directional, weighted only across assessed public-evidence pillars.` },
+    { title: "What is not included", body: "No private analytics, CRM, call tracking, Google Business Profile or customer outcome data. Unavailable evidence is marked Not Assessed, never zero." },
+    { title: "What changes the view", body: "Confirmed service scope, current first-party follow-up, analytics/GBP access and a short conversation with the principal could change the priority order." },
+  ];
+  // Measure with the same font, width and leading used by para; never shrink or omit text.
+  const methodBottom = Math.min(...methodColumns.map(column => 343 - wrap(column.body, fonts.body, 6.8, 145).length * 6.8 * 1.3));
+  const methodDividerY = methodBottom - 8;
+  const ledgerY = methodDividerY - 23;
+  const ledgerNote = `Evidence date and public source are retained per observation. Recommendations require validation against ${prospect.businessName}'s own systems, service scope and commercial objectives.`;
+  const ledgerNoteY = ledgerY - 56;
+  const ledgerBottom = ledgerNoteY - wrap(ledgerNote, fonts.body, 6.4, CW - 36).length * 6.4 * 1.3;
+  const ledgerDividerY = ledgerBottom - 10;
+  const nextTitleY = ledgerDividerY - 20;
+  const nextBody = "Use the Strategy Session to confirm service scope, first-party context and the strongest commercial path before the next iteration.";
+  const nextBodyY = nextTitleY - 16;
+  const panelBottom = Math.min(105, nextBodyY - wrap(nextBody, fonts.body, 6.6, CW - 36).length * 6.6 * 1.3 - 18);
+  if (panelBottom < 70) throw new RangeError("Method and limits exceeds its seven-page layout capacity");
+  ev.drawRectangle({ x: M, y: panelBottom, width: CW, height: 405 - panelBottom, color: NAVY });
   eyebrow(ev, "Method and limits", M + 18, 380, fonts, GOLD, 6.5);
   const methodX = [M + 18, M + 185, M + 352];
-  text(ev, "How to read the score", methodX[0], 359, 8.2, fonts.serifBold, WHITE);
-  para(ev, `Source coverage ${sourceCoverage}%. Pillar coverage ${pillarCoverage}%. Confidence ${confidence}. The score is directional, weighted only across assessed public-evidence pillars.`, methodX[0], 343, 145, fonts.body, 6.8, LAV, 1.3);
-  text(ev, "What is not included", methodX[1], 359, 8.2, fonts.serifBold, WHITE);
-  para(ev, "No private analytics, CRM, call tracking, Google Business Profile or customer outcome data. Unavailable evidence is marked Not Assessed, never zero.", methodX[1], 343, 145, fonts.body, 6.8, LAV, 1.3);
-  text(ev, "What changes the view", methodX[2], 359, 8.2, fonts.serifBold, WHITE);
-  para(ev, "Confirmed service scope, current first-party follow-up, analytics/GBP access and a short conversation with the principal could change the priority order.", methodX[2], 343, 145, fonts.body, 6.8, LAV, 1.3);
-  ev.drawLine({ start: { x: M + 18, y: 319 }, end: { x: W - M - 18, y: 319 }, thickness: 0.5, color: rgb(0.27, 0.3, 0.38) });
+  methodColumns.forEach((column, index) => {
+    text(ev, column.title, methodX[index], 359, 8.2, fonts.serifBold, WHITE);
+    para(ev, column.body, methodX[index], 343, 145, fonts.body, 6.8, LAV, 1.3);
+  });
+  ev.drawLine({ start: { x: M + 18, y: methodDividerY }, end: { x: W - M - 18, y: methodDividerY }, thickness: 0.5, color: rgb(0.27, 0.3, 0.38) });
   const statusCounts = cleanFindings.reduce((acc, finding) => { const status = evidenceLabel(finding, auditedAt); acc[status] = (acc[status] || 0) + 1; return acc; }, {} as Record<string, number>);
-  text(ev, "Evidence ledger", M + 18, 296, 7, fonts.bold, GOLD);
-  text(ev, `${statusCounts["CONFIRMED GAP"] || 0} confirmed gaps · ${statusCounts["LIMITED"] || 0} limited · ${statusCounts["OBSERVED"] || 0} positive · ${statusCounts["UNAVAILABLE"] || 0} unavailable`, M + 18, 279, 6.4, fonts.body, LAV);
-  text(ev, `Page 4 records ${Math.min(3, strengths.length)} observed public foundations.`, M + 18, 262, 6.4, fonts.body, LAV);
-  para(ev, `Evidence date and public source are retained per observation. Recommendations require validation against ${prospect.businessName}'s own systems, service scope and commercial objectives.`, M + 18, 240, CW - 36, fonts.body, 6.4, LAV, 1.3);
-  ev.drawLine({ start: { x: M + 18, y: 218 }, end: { x: W - M - 18, y: 218 }, thickness: 0.5, color: rgb(0.27, 0.3, 0.38) });
-  text(ev, "The next step is a conversation, not a conclusion.", M + 18, 198, 12, fonts.serifBold, WHITE);
-  para(ev, "Use the Strategy Session to confirm service scope, first-party context and the strongest commercial path before the next iteration.", M + 18, 182, CW - 36, fonts.body, 6.6, LAV, 1.3);
+  text(ev, "Evidence ledger", M + 18, ledgerY, 7, fonts.bold, GOLD);
+  text(ev, `${statusCounts["CONFIRMED GAP"] || 0} confirmed gaps · ${statusCounts["LIMITED"] || 0} limited · ${statusCounts["OBSERVED"] || 0} positive · ${statusCounts["UNAVAILABLE"] || 0} unavailable`, M + 18, ledgerY - 17, 6.4, fonts.body, LAV);
+  text(ev, `Page 4 records ${Math.min(3, strengths.length)} observed public foundations.`, M + 18, ledgerY - 34, 6.4, fonts.body, LAV);
+  para(ev, ledgerNote, M + 18, ledgerNoteY, CW - 36, fonts.body, 6.4, LAV, 1.3);
+  ev.drawLine({ start: { x: M + 18, y: ledgerDividerY }, end: { x: W - M - 18, y: ledgerDividerY }, thickness: 0.5, color: rgb(0.27, 0.3, 0.38) });
+  text(ev, "The next step is a conversation, not a conclusion.", M + 18, nextTitleY, 12, fonts.serifBold, WHITE);
+  para(ev, nextBody, M + 18, nextBodyY, CW - 36, fonts.body, 6.6, LAV, 1.3);
   footer(ev, 7, 7, fonts, logo);
 
   doc.setTitle(`${prospect.businessName} — Digital Opportunity Report`);
