@@ -1013,3 +1013,12 @@ baseline, not the unpublished follow-up. Source is IMPLEMENTED locally; hosted
 follow-up and Production verification remain BLOCKED. Publish existing #1040 only
 under the controlled release gate, require fresh CI and protected hosted
 acceptance, then separately approve dependency merges/Production deployment.
+
+
+## 29 November 2026 — notification security-test recovery (LOCAL ONLY)
+
+Requirement `platform.auth`. Isolated repair based on `567d79407f086cb156333ddea1432d80a6c69f82`: restore the missing original notification-recipient test from `05f9ad9a`, preserve mandatory security/prebuild invocation, add actual-module behavioural and negative mutation controls. Runtime notification behaviour unchanged. See [provenance, verification and owner-only Preview procedure](commerce/release-1025/NOTIFICATION-TEST-RECOVERY-20261129.md). Focused 17/17, affected security 98/98, TypeScript and changed-test lint passed locally with network denied. Separate read-only reviewer accepted test scope. Full isolated npm build (including prebuild) passed 458/458 pages with network denied and no credentials. Final local commit is recorded in the assignment's published report; hosted/source-owner acceptance remains BLOCKED pending owner review. No Preview deployment or configuration, Neon access, Production action, PR update or source promotion is authorised.
+
+### 1 December 2026 — `growth.reports` PDF flow correction (local verification)
+
+Executive assessment cards now follow the measured paragraph; Method and Limits dividers follow the longest column. Seven-page copy, typography and branding are preserved. Focused long-content and negative-control tests: `scripts/test-premium-report-pdf-flow.mjs`. Branch `fix/premium-pdf-flow-20261201`, base `fca7e16ef588d74c6f365463aa3c02f4911d2168`; tested uncommitted tree recorded by `snapshot.json`. On 1 December 2026, the renderer/presentation/integrity command passed 77/77; TypeScript passed; new-test lint passed, renderer lint unchanged from baseline (12 errors, 2 warnings). All seven rendered pages visually inspected, selectable text verified; no hosted or Production verification. Next: owner visual acceptance, then separate publication/release approval. Local acceptance evidence: `/Volumes/Developer/DigitalGate/Verification/premium-pdf-flow-20261201/ACCEPTANCE.md`. This is local implementation evidence, not owner acceptance, hosted certification or release authority. Production HOLD is unchanged.
