@@ -1013,3 +1013,23 @@ baseline, not the unpublished follow-up. Source is IMPLEMENTED locally; hosted
 follow-up and Production verification remain BLOCKED. Publish existing #1040 only
 under the controlled release gate, require fresh CI and protected hosted
 acceptance, then separately approve dependency merges/Production deployment.
+
+
+### 8 December 2026 — Commerce invoice PDF remediation
+
+Requirement `commerce.invoices` in the platform catalogue. Independent candidate branch
+`fix/commerce-invoice-pdf-20261208` starts at `79cc1353ff2002a8fe5587dcfd0b61a7a0c571b4`.
+The invoice detail page uses the tenant-authorized invoice PDF route for preview
+and download with the same renderer. Stored subtotal, GST and total are carried
+through without updating invoice data. The PDF route does not send email.
+
+Verified locally on the candidate source on 8 December 2026.
+`npm run db:generate` and `./node_modules/.bin/tsc --noEmit` passed.
+`node --experimental-strip-types --import ./scripts/register-ts-resolver.mjs --test scripts/test-commerce-document-authority.mjs scripts/test-commerce-relationship-isolation.mjs`
+passed 14/14 using synthetic fixtures and static authorization checks. Repeated
+renders of the same invoice snapshot are byte-identical. Standard fixture is one
+A4 page and a 48-line fixture paginates. Hosted authorization and browser
+download remain unverified. The renderer uses standard PDF fonts and substitutes
+unsupported glyphs. Next action is review of this candidate and a separately
+authorized protected Preview test with synthetic invoice data. Full build,
+hosted verification and Production approval remain pending.
