@@ -1,8 +1,10 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { migrationLedgerDigest } from "../src/lib/staging-runtime-attestation.mjs";
+import { STAGING } from "../src/lib/staging-side-effect-policy.mjs";
 
 const repository = "w7tcv2m7tk-netizen/dg-platform-web";
 const preflight = "/Volumes/Developer/Tools/dev-preflight.sh";
@@ -27,15 +29,6 @@ const configChecks = [
   "alias_preservation",
   "migration_free_build",
 ];
-const runtimeChecks = [
-  ...configChecks.filter((key) => !["alias_preservation", "migration_free_build"].includes(key)),
-  "runtime_role_observed",
-  "authenticated_preview_access",
-  "tenant_isolation",
-  "synthetic_smoke",
-  "runtime_health",
-];
-
 function requireCheck(condition, code) {
   if (!condition) {
     const error = new Error(code);
@@ -72,16 +65,19 @@ export function loadBaseline(bytes, approvedDigest) {
       identifier.test(baseline.role) &&
       digest.test(baseline.grantsSha256) &&
       digest.test(baseline.inputMetadataSha256) &&
-      baseline.stripe && ["disabled", "test"].includes(baseline.stripe) &&
-      baseline.communications && ["disabled", "sandbox-sink"].includes(baseline.communications) &&
-      deploymentId.test(baseline.rollbackDeploymentId) &&
-      sha.test(baseline.rollbackSha),
+      baseline.stripe === "disabled" && baseline.communications === "disabled" &&
+      ((baseline.bootstrap === true && !baseline.rollbackDeploymentId && !baseline.rollbackSha) ||
+        (baseline.bootstrap === false && deploymentId.test(baseline.rollbackDeploymentId) && sha.test(baseline.rollbackSha))),
     "INVALID_BASELINE",
   );
   requireCheck(
-    baseline.projectId !== "prj_RzOMts2AdqpKtbAgZ72GLKs55AJ2" && baseline.neonProjectId !== "gentle-sky-35028642",
+    !["prj_RzOMts2AdqpKtbAgZ72GLKs55AJ2", "prj_zQokVJNsE1nG14fqoJRcs2SckgPo"].includes(baseline.projectId) &&
+      baseline.neonProjectId !== "gentle-sky-35028642",
     "PRODUCTION_IDS_FORBIDDEN",
   );
+  requireCheck(baseline.teamId === "team_iPzymtvuRlJYNcgA5Fns8vgI" && baseline.projectName === STAGING.projectName &&
+    baseline.neonProjectId === STAGING.neonProjectId && baseline.branchId === STAGING.branchId &&
+    baseline.endpointId === STAGING.endpointId && baseline.role === STAGING.role, "UNAPPROVED_STAGING_TUPLE");
   const configKey = keyFrom(baseline.configPublicKey);
   const runtimeKey = keyFrom(baseline.runtimePublicKey);
   requireCheck(!configKey.equals(runtimeKey), "ATTESTATION_KEYS_MUST_BE_DISTINCT");
@@ -144,6 +140,38 @@ export function verifyCi(pr, runs, intent) {
   });
 }
 
+export function providerInputDigest(metadata, integrations) {
+  requireCheck(Array.isArray(metadata?.envs) && !metadata.pagination?.next &&
+    Array.isArray(integrations?.configurations) && !integrations.pagination?.next, "PROVIDER_INPUT_METADATA_UNAVAILABLE");
+  const rows = metadata.envs.map((row) => {
+    requireCheck(typeof row.id === "string" && typeof row.key === "string" &&
+      typeof row.type === "string" && Array.isArray(row.target), "ENV_SCOPE_METADATA_UNAVAILABLE");
+    return {
+      id: row.id, key: row.key, type: row.type, target: [...row.target].sort(),
+      gitBranch: row.gitBranch ?? null, configurationId: row.configurationId ?? null,
+      sharedEnvVarId: row.sharedEnvVarId ?? null,
+      // The runtime checks the pin's exact value. Its update time cannot enter its own digest.
+      updatedAt: row.key === "DG_STAGING_APPROVED_BASELINE_SHA256" ? null : row.updatedAt ?? row.createdAt ?? null,
+      customEnvironmentIds: [...(row.customEnvironmentIds ?? [])].sort(),
+    };
+  });
+  const db = rows.filter((row) => row.key === "DATABASE_URL");
+  requireCheck(db.length === 1 && ["sensitive", "secret"].includes(db[0].type) && db[0].target.join() === "preview" &&
+    !db[0].gitBranch && !db[0].configurationId && !db[0].sharedEnvVarId &&
+    !db[0].customEnvironmentIds.length && Number.isFinite(db[0].updatedAt), "PREVIEW_DATABASE_SCOPE_NOT_DEDICATED");
+  const installs = integrations.configurations.map((entry) => {
+    requireCheck(typeof entry.id === "string" && typeof entry.slug === "string" &&
+      typeof entry.projectSelection === "string", "INTEGRATION_SCOPE_METADATA_UNAVAILABLE");
+    return {
+      id: entry.id, slug: entry.slug, projectSelection: entry.projectSelection,
+      projects: Array.isArray(entry.projects) ? [...entry.projects].sort() : null,
+      updatedAt: entry.updatedAt ?? null,
+    };
+  });
+  const byId = (a, b) => a.id.localeCompare(b.id, "en");
+  return hash(JSON.stringify({ rows: rows.sort(byId), installs: installs.sort(byId) }));
+}
+
 function verifyDeployment(observed, baseline, id, expectedSha) {
   requireCheck(
     observed?.id === id && observed.projectId === baseline.projectId &&
@@ -180,21 +208,25 @@ export async function verifyRelease(trust, intent, sources, now = Date.now()) {
     communications: baseline.communications,
   };
   const config = readAttestation(intent.configReceipt, configKey, { ...binding, kind: "configuration" }, configChecks, now, post ? 2 * 60 * 60_000 : undefined);
-  const [ci, project, neon, rollback] = await Promise.all([
+  const [ci, project, neon, rollback, inputDigest] = await Promise.all([
     sources.ci(intent),
     sources.project(baseline),
     sources.neon(baseline),
-    sources.deployment(baseline, baseline.rollbackDeploymentId),
+    baseline.bootstrap ? null : sources.deployment(baseline, baseline.rollbackDeploymentId),
+    sources.inputs(baseline),
   ]);
   const runs = verifyCi(ci.pr, ci.runs, intent);
-  requireCheck(project?.id === baseline.projectId && project.accountId === baseline.teamId, "VERCEL_PROJECT_UNVERIFIED");
+  requireCheck(project?.id === baseline.projectId && project.accountId === baseline.teamId && project.name === baseline.projectName && project.link == null, "VERCEL_PROJECT_UNVERIFIED");
   requireCheck(project.ssoProtection?.deploymentType === baseline.protection && ["all", "preview", "all_except_custom_domains"].includes(baseline.protection), "PREVIEW_PROTECTION_UNVERIFIED");
   requireCheck(neon.branches?.length === 1 && neon.branches[0]?.id === baseline.branchId && neon.branches[0]?.project_id === baseline.neonProjectId, "NEON_BRANCH_DRIFT_OR_VISIBILITY_GAP");
   requireCheck(neon.endpoints?.length === 1 && neon.endpoints[0]?.id === baseline.endpointId &&
     neon.endpoints[0]?.branch_id === baseline.branchId && neon.endpoints[0]?.project_id === baseline.neonProjectId &&
     neon.endpoints[0]?.disabled === false, "NEON_ENDPOINT_DRIFT_OR_VISIBILITY_GAP");
-  const rollbackUrl = verifyDeployment(rollback, baseline, baseline.rollbackDeploymentId, baseline.rollbackSha);
-  const rollbackEvidence = { deploymentId: baseline.rollbackDeploymentId, sha: baseline.rollbackSha, url: `https://${rollbackUrl}` };
+  requireCheck(inputDigest === baseline.inputMetadataSha256, "PROVIDER_INPUT_DRIFT");
+  const rollbackEvidence = baseline.bootstrap
+    ? { mode: "quarantine-without-alias" }
+    : { deploymentId: baseline.rollbackDeploymentId, sha: baseline.rollbackSha,
+        url: `https://${verifyDeployment(rollback, baseline, baseline.rollbackDeploymentId, baseline.rollbackSha)}` };
   const evidence = {
     version: 1,
     baselineSha256: approvedDigest,
@@ -207,16 +239,34 @@ export async function verifyRelease(trust, intent, sources, now = Date.now()) {
 
   const deployment = await sources.deployment(baseline, intent.deploymentId);
   const hostname = verifyDeployment(deployment, baseline, intent.deploymentId, intent.sha);
-  const runtime = readAttestation(intent.runtimeReceipt, runtimeKey, {
-    ...binding, kind: "runtime", deploymentId: intent.deploymentId, deploymentHostname: hostname,
-  }, runtimeChecks, now);
+  requireCheck(Array.isArray(deployment.alias) && deployment.alias.every((alias) => alias === hostname),
+    "DEPLOYMENT_ALIAS_STATE_UNVERIFIED");
+  if (deployment.integrationActions != null) {
+    requireCheck(Array.isArray(deployment.integrationActions) && deployment.integrationActions.length === 0,
+      "UNEXPECTED_DEPLOYMENT_INTEGRATION_ACTION");
+  }
+  requireCheck(await sources.unauthenticatedStatus(hostname) === 401, "UNAUTHENTICATED_PREVIEW_NOT_REJECTED");
+  const nonce = randomBytes(32).toString("hex");
+  const migrationSha256 = await sources.migrationDigest();
+  requireCheck(digest.test(migrationSha256 ?? ""), "LOCAL_MIGRATION_LEDGER_UNAVAILABLE");
+  const observation = await sources.runtimeObservation(hostname, {
+    nonce, intent: intent.releaseIntentId, baseline: approvedDigest, sha: intent.sha, migration: migrationSha256,
+  });
+  requireCheck(observation?.status === "pass", "RUNTIME_OBSERVATION_REJECTED");
+  const runtime = readAttestation(observation, runtimeKey, {
+    kind: "runtime-observation-v1", nonce, baselineSha256: approvedDigest,
+    releaseIntentId: intent.releaseIntentId, sourceSha: intent.sha,
+    projectId: baseline.projectId, target: "preview", deploymentId: intent.deploymentId, deploymentHostname: hostname,
+    endpointId: baseline.endpointId, role: baseline.role, databaseMarker: "synthetic-staging-v1", migrationSha256,
+    stripe: baseline.stripe, communications: baseline.communications, cron: "denied",
+  }, [], now + 60_000, 3 * 60_000);
   const readyAt = Number(deployment.ready ?? deployment.readyAt);
   const createdAt = Number(deployment.createdAt);
   const preflightAge = createdAt - Date.parse(config.verifiedAt);
   requireCheck(Number.isFinite(readyAt) && readyAt >= createdAt && readyAt <= Date.parse(runtime.verifiedAt) &&
     preflightAge >= 0 && preflightAge <= 15 * 60_000, "ATTESTATION_DEPLOYMENT_ORDER_UNVERIFIED");
-  requireCheck(await sources.unauthenticatedStatus(hostname) === 401, "UNAUTHENTICATED_PREVIEW_NOT_REJECTED");
   requireCheck(await sources.authenticatedHealth(hostname), "AUTHENTICATED_STAGING_HEALTH_FAILED");
+  requireCheck(await sources.tenantSmoke(hostname, intent.syntheticInvoices), "SYNTHETIC_TENANT_SMOKE_FAILED");
   return {
     status: "runtime-pass",
     rollback: rollbackEvidence,
@@ -241,7 +291,7 @@ export async function verifyRelease(trust, intent, sources, now = Date.now()) {
 
 function vercel(path, baseline) {
   const team = encodeURIComponent(baseline.teamId);
-  return runJson(guardedVercel, ["api", `${path}?teamId=${team}`], "VERCEL_READ_ACCESS_REQUIRED");
+  return runJson(guardedVercel, ["api", `${path}${path.includes("?") ? "&" : "?"}teamId=${team}`], "VERCEL_READ_ACCESS_REQUIRED");
 }
 
 function github(path) {
@@ -279,6 +329,57 @@ const liveSources = {
       endpoints: endpoints.pagination?.cursor ? null : endpoints.endpoints,
     };
   },
+  async inputs(baseline) {
+    const metadata = vercel(`/v10/projects/${baseline.projectId}/env?decrypt=false`, baseline);
+    const integrations = vercel("/v1/integrations/configurations?view=account", baseline);
+    return providerInputDigest(metadata, Array.isArray(integrations) ? { configurations: integrations } : integrations);
+  },
+  migrationDigest() {
+    const root = resolve("packages/database/prisma/migrations");
+    return migrationLedgerDigest(readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => ({
+      migration_name: entry.name, checksum: hash(readFileSync(resolve(root, entry.name, "migration.sql"))), complete: true,
+    })));
+  },
+  async runtimeObservation(hostname, challenge) {
+    const token = process.env.DG_STAGING_HEALTH_OIDC_TOKEN;
+    const auth = process.env.DG_STAGING_ATTESTATION_TOKEN;
+    requireCheck(token && auth, "STAGING_ATTESTATION_READ_IDENTITY_REQUIRED");
+    const query = new URLSearchParams(challenge);
+    const response = await fetch(`https://${hostname}/api/v1/operator/staging-runtime-attestation?${query}`, {
+      headers: { "x-vercel-trusted-oidc-idp-token": token, "x-dg-staging-attestation": auth, Authorization: `Bearer ${auth}` },
+      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15_000),
+    });
+    requireCheck(response.ok, "STAGING_RUNTIME_OBSERVATION_UNAVAILABLE");
+    return response.json();
+  },
+  async tenantSmoke(hostname, invoices) {
+    requireCheck(
+      invoices && identifier.test(invoices.owned ?? "") && identifier.test(invoices.foreign ?? "") &&
+      invoices.owned !== invoices.foreign && identifier.test(invoices.number ?? ""),
+      "APPROVED_SYNTHETIC_INVOICE_FIXTURES_REQUIRED",
+    );
+    const token = process.env.DG_STAGING_HEALTH_OIDC_TOKEN;
+    const session = process.env.DG_STAGING_SYNTHETIC_CLERK_SESSION;
+    requireCheck(token && /^ey[A-Za-z0-9_.-]+$/.test(session ?? ""), "SYNTHETIC_CLERK_SESSION_REQUIRED");
+    const request = (id, download, authenticate) => fetch(
+      `https://${hostname}/api/v1/commerce/invoices/${encodeURIComponent(id)}/pdf${download ? "?download=1" : ""}`,
+      {
+        headers: {
+          "x-vercel-trusted-oidc-idp-token": token, ...(authenticate ? { Cookie: `__session=${session}` } : {}),
+        },
+        redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(15_000),
+      },
+    );
+    const foreign = await request(invoices.foreign, false, true);
+    const anonymous = await request(invoices.owned, false, false);
+    if (foreign.status !== 404 || ![401, 403].includes(anonymous.status)) return false;
+    const [preview, download] = await Promise.all([request(invoices.owned, false, true), request(invoices.owned, true, true)]);
+    if ([preview, download].some((response) => !response.ok || response.headers.get("content-type") !== "application/pdf")) return false;
+    if (download.headers.get("content-disposition") !== `attachment; filename="${invoices.number}.pdf"`) return false;
+    const [first, second] = await Promise.all([preview.arrayBuffer(), download.arrayBuffer()]);
+    return first.byteLength > 5 && Buffer.from(first).subarray(0, 5).toString() === "%PDF-" &&
+      hash(Buffer.from(first)) === hash(Buffer.from(second));
+  },
   async authenticatedHealth(hostname) {
     const token = process.env.DG_STAGING_HEALTH_OIDC_TOKEN;
     requireCheck(token, "STAGING_HEALTH_READ_IDENTITY_REQUIRED");
@@ -300,6 +401,17 @@ const liveSources = {
 
 async function main() {
   const [baselinePath, intentPath, outputPath] = process.argv.slice(2);
+  if (baselinePath === "--provider-inputs") {
+    requireCheck(process.argv.length === 4 && /^prj_[a-zA-Z0-9]+$/.test(intentPath ?? "") &&
+      !["prj_RzOMts2AdqpKtbAgZ72GLKs55AJ2", "prj_zQokVJNsE1nG14fqoJRcs2SckgPo"].includes(intentPath),
+      "DEDICATED_PROJECT_ID_REQUIRED");
+    const target = { projectId: intentPath, teamId: "team_iPzymtvuRlJYNcgA5Fns8vgI" };
+    const project = liveSources.project(target);
+    requireCheck(project?.id === target.projectId && project.accountId === target.teamId &&
+      project.name === STAGING.projectName && project.link == null, "VERCEL_PROJECT_UNVERIFIED");
+    console.log(JSON.stringify({ projectId: target.projectId, inputMetadataSha256: await liveSources.inputs(target) }));
+    return;
+  }
   if (baselinePath === "--ci-only") {
     const intent = { pr: Number(intentPath), sha: outputPath };
     requireCheck(process.argv.length === 5 && sha.test(intent.sha ?? "") && Number.isSafeInteger(intent.pr) && intent.pr > 0, "INVALID_RELEASE_INTENT");

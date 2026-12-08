@@ -102,6 +102,37 @@ Next gate is one owner-approved effective legacy baseline or the Vercel-only
 replacement proposal, followed by separate deployment approval and three
 independently verified protected releases. Production HOLD remains.
 
+**Dedicated staging implementation — `platform.release_engineering`.**
+The owner selected a Vercel-only replacement reusing Neon
+`misty-smoke-15171208 / test / ep-nameless-poetry-a7006jgc`. See the
+[owner provisioning package](engineering/dedicated-staging-provisioning.md)
+and [executable gate runbook](engineering/staging-release-gate.md).
+The gate collects redacted provider metadata, rejects drift, and verifies a
+nonce-bound runtime receipt from the protected staging route. The route
+checks the effective database endpoint, restricted role, persisted synthetic
+marker, and actual Prisma ledger. Dedicated Preview request handling rejects
+known unsafe payment, outbound and cron credentials. Bootstrap requires no
+prior deployment and allows quarantine only.
+
+Verified locally on 8 December 2026 on
+`docs/digitalgate-infrastructure-stabilisation-20261208`, preserving
+`980ea6e642118578856a3192f77f2bfc1cd5832f`.
+`node --test scripts/test-staging-release-gate.mjs scripts/test-staging-runtime-attestation.mjs scripts/test-env-pairing.mjs scripts/test-verify-env.mjs`
+passed 73/73 including the 34 baseline environment tests.
+`npm run db:generate` and `./node_modules/.bin/tsc --noEmit` passed.
+The restricted-role, persisted marker and Prisma ledger queries passed on
+socket-only disposable PostgreSQL. The first fixture startup was rejected for
+a socket pathname exceeding the platform limit; the shorter SSD path passed.
+No authenticated hosted observation or full build of the new tooling was run.
+
+**BLOCKED for hosted staging** pending separately approved provisioning,
+restricted staging database evidence, authenticated provider read access and
+trusted upload provenance. The existing #1054 exact head remains preserved;
+it does not contain the attestation route. A separate infrastructure-enabled
+staging head requires a fresh build and exact-head CI before deployment.
+No provider, authority or Production changes. Existing retention decisions
+and the commercial invoice remain protected.
+
 ### Requirement reconciliation
 
 **22 October 2026 — targeted #1016 local review corrections (`platform.auth`,

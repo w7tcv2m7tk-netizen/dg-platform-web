@@ -12,6 +12,7 @@ import { applyPublicLegacyResponse, canonicalPublicHostRedirect } from "@/lib/pu
 import { isAetherraPublicHost } from "@/lib/aetherra-legacy-urls";
 import { isDgPublicHost } from "@/lib/dg-legacy-urls";
 import { isRoePublicHost } from "@/lib/roe-legacy-urls";
+import { isDedicatedStagingPreview, stagingEnvironmentIssue } from "@/lib/staging-side-effect-policy.mjs";
 
 const isPublicRoute = createRouteMatcher(PUBLIC_ROUTE_PATTERNS);
 const isExternalOAuthCallback = createRouteMatcher([
@@ -78,6 +79,12 @@ const BRAND_TO_FUNNEL_REDIRECTS: Array<{ hostRe: RegExp; pathRe: RegExp; destina
 ];
 
 export default async function middleware(req: NextRequest, event: unknown) {
+  if (isDedicatedStagingPreview(process.env)) {
+    const issue = stagingEnvironmentIssue(process.env);
+    if (issue) return NextResponse.json({ status: "hold", code: issue }, {
+      status: 503, headers: { "Cache-Control": "private, no-store" },
+    });
+  }
   const hostname = req.headers.get("host")?.split(":")[0]?.toLowerCase() ?? "";
   const path = req.nextUrl.pathname;
   if (path === PHYSICAL_991_PATH) {
