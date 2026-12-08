@@ -1,21 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  getBusinessContext,
-  getContact,
-  getInvoice,
-  sessionHasFeature,
-  type CommerceBuyerDetails,
-  type CommerceLineItem,
-} from "@dg/platform-core";
+import { getInvoice, sessionHasFeature } from "@dg/platform-core";
 
 import {
   MarkInvoicePaidButton,
-  PrintDocumentButton,
   SendInvoiceButton,
   VoidInvoiceButton,
 } from "@/components/commerce/CommerceDocumentActions";
-import { CommerceDocumentView } from "@/components/commerce/CommerceDocumentView";
 import { getAuthorisedPlatformPageSession } from "@/lib/platform-page-feature";
 
 export default async function InvoiceDetailPage({
@@ -28,27 +19,11 @@ export default async function InvoiceDetailPage({
   if (!session) notFound();
 
   const canManage = sessionHasFeature(session, "commerce.manage");
-  const canReadContacts = sessionHasFeature(session, "crm.contacts.read");
 
   const invoice = await getInvoice(session.organisationId, id);
   if (!invoice) notFound();
 
-  const [business, contact] = await Promise.all([
-    getBusinessContext({
-      organisationId: session.organisationId,
-      organisationName: session.organisationName,
-      locale: "en-AU",
-      currency: invoice.currency,
-    }),
-    canReadContacts && invoice.contactId
-      ? getContact(session.organisationId, invoice.contactId)
-      : Promise.resolve(null),
-  ]);
-
-  const meta = (invoice.metadata ?? {}) as Record<string, unknown>;
-  const buyer = (meta.buyer as CommerceBuyerDetails | undefined) ?? null;
-  const taxInclusive = Boolean(meta.taxInclusive);
-  const lineItems = invoice.lineItems as unknown as CommerceLineItem[];
+  const pdfUrl = `/api/v1/commerce/invoices/${encodeURIComponent(invoice.id)}/pdf`;
 
   return (
     <>
@@ -69,7 +44,12 @@ export default async function InvoiceDetailPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <PrintDocumentButton />
+            <a
+              href={`${pdfUrl}?download=1`}
+              className="rounded-full border border-slate-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+            >
+              Download PDF
+            </a>
             {canManage ? (
               <>
                 <SendInvoiceButton invoiceId={invoice.id} status={invoice.status} />
@@ -81,30 +61,10 @@ export default async function InvoiceDetailPage({
         </div>
       </header>
       <main className="flex-1 space-y-6 p-4 sm:p-8 print:p-0">
-        <CommerceDocumentView
-          kind="invoice"
-          documentNumber={invoice.invoiceNumber}
-          status={invoice.status}
-          issuedAt={invoice.createdAt}
-          dueAt={invoice.dueAt}
-          currency={invoice.currency}
-          subtotalCents={invoice.subtotalCents}
-          taxCents={invoice.taxCents}
-          totalCents={invoice.totalCents}
-          lineItems={lineItems}
-          notes={invoice.notes}
-          taxInclusive={taxInclusive}
-          buyer={buyer}
-          contact={
-            contact
-              ? {
-                  name: [contact.firstName, contact.lastName].filter(Boolean).join(" "),
-                  email: contact.email,
-                  phone: contact.phone,
-                }
-              : null
-          }
-          business={business}
+        <iframe
+          src={pdfUrl}
+          title="Invoice PDF preview"
+          className="h-[75vh] min-h-[32rem] w-full rounded-lg border border-slate-700 bg-white"
         />
       </main>
     </>
