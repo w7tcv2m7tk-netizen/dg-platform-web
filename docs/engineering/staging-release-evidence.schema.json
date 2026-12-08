@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:digitalgate:staging-release-evidence:v1",
+  "title": "DigitalGate protected staging acceptance evidence (proposal)",
+  "description": "Shape of a successful synthetic staging evidence record. Validation alone is not authorization or attestation. A trusted collector must authenticate source, compare the approved baseline, verify freshness and bind each observation to the same deployment. Keep failures in separate redacted diagnostic records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source", "baselineSha256", "deployment", "database", "controls", "provenance"],
+  "properties": {
+    "version": { "const": 1 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "sha", "ciReceiptId"],
+      "properties": {
+        "repository": { "const": "w7tcv2m7tk-netizen/dg-platform-web" },
+        "sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "ciReceiptId": { "$ref": "#/definitions/identifier" }
+      }
+    },
+    "baselineSha256": { "$ref": "#/definitions/digest" },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["teamId", "projectId", "deploymentId", "target", "protected", "inputMetadataSha256"],
+      "properties": {
+        "teamId": { "type": "string", "pattern": "^team_[A-Za-z0-9]+$" },
+        "projectId": { "type": "string", "pattern": "^prj_[A-Za-z0-9]+$" },
+        "deploymentId": { "type": "string", "pattern": "^dpl_[A-Za-z0-9]+$" },
+        "target": { "const": "preview" },
+        "protected": { "const": true },
+        "inputMetadataSha256": { "$ref": "#/definitions/digest" }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectId", "branchId", "endpointId", "role", "grantsSha256", "syntheticOnly", "productionAccess", "unexpectedOverrides"],
+      "properties": {
+        "projectId": { "$ref": "#/definitions/identifier" },
+        "branchId": { "type": "string", "pattern": "^br-[a-z0-9-]+$" },
+        "endpointId": { "type": "string", "pattern": "^ep-[a-z0-9-]+$" },
+        "role": { "$ref": "#/definitions/identifier" },
+        "grantsSha256": { "$ref": "#/definitions/digest" },
+        "syntheticOnly": { "const": true },
+        "productionAccess": { "const": false },
+        "unexpectedOverrides": { "const": false }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stripe", "communications", "externalRecipients", "automation", "runtimeIdentity", "tenantIsolation"],
+      "properties": {
+        "stripe": { "enum": ["disabled", "test"] },
+        "communications": { "enum": ["disabled", "sandbox-sink"] },
+        "externalRecipients": { "const": false },
+        "automation": { "const": "schedules-and-direct-invocation-denied" },
+        "runtimeIdentity": { "$ref": "#/definitions/identifier" },
+        "tenantIsolation": { "const": "pass" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["releaseIntentId", "providerReceiptSha256", "runtimeReceiptSha256", "verifiedAt"],
+      "properties": {
+        "releaseIntentId": { "$ref": "#/definitions/identifier" },
+        "providerReceiptSha256": { "$ref": "#/definitions/digest" },
+        "runtimeReceiptSha256": { "$ref": "#/definitions/digest" },
+        "verifiedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "definitions": {
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "identifier": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$" }
+  }
+}

@@ -40,6 +40,40 @@ Each task references an existing requirement ID. Before closure, record implemen
 
 **Approved delivery order:** **P0 commercial launch → P1 prospecting → P1 Aida/Business Brain → P1 Daily Business Briefings → P1 AI Voice.** CRM/automation, platform experience, Industry Apps and integrations retain their existing requirements and support these workstreams; no new expansion is authorised here.
 
+### P0 platform engineering — infrastructure stabilisation and release engineering
+
+Requirement `platform.release_engineering`. Owner directive of 8 December 2026
+authorises assessment, implementation planning and non-destructive repository
+preparation. Provider, credential, deployment and Governance mutations require
+separate approval. The work supports P0 commercial launch without changing its
+release gates.
+
+**IN PROGRESS — assessment and draft acceptance contract only.** Local branch
+`docs/digitalgate-infrastructure-stabilisation-20261208` is based on
+`79cc1353ff2002a8fe5587dcfd0b61a7a0c571b4`. The proposed
+[staging evidence schema](engineering/staging-release-evidence.schema.json)
+defines the non-secret acceptance record. Shape validation is not runtime
+attestation or release authority. The independent provider baseline and
+operational verifier are pending. On 8 December 2026, local AJV validation
+accepted the synthetic passing record and rejected nine unsafe, incomplete or
+secret-bearing record variants (10/10). No deployed runtime was tested.
+
+Next: approve an owner-readable, non-secret effective configuration baseline
+for the existing staging project, including external Neon project/action
+mapping, protected Preview, synthetic-only database, restricted roles,
+test-only payment and outbound isolation. If those controls cannot be
+independently verified and enforced, approve a dedicated staging replacement.
+Then implement and test a fail-closed verifier with an exact-source deployment
+receipt and demonstrate three consecutive independently verified synthetic
+releases without rebinding, unplanned branches, real side effects or routine
+provider intervention.
+
+PR #1054 at `7125718a199d1357b1a81da84ddb33cc38889587` remains the first
+independent Commerce PDF recovery candidate after baseline acceptance. Keep
+Next.js 16.4.5 during #1053 reconciliation and rerun exact-head CI after
+changes. Retain manual-send independently and defer P2 direct email.
+Production HOLD and protection of INV-2026-0001 remain in force.
+
 ### Requirement reconciliation
 
 **22 October 2026 — targeted #1016 local review corrections (`platform.auth`,
