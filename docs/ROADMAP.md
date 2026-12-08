@@ -74,6 +74,15 @@ Next.js 16.4.5 during #1053 reconciliation and rerun exact-head CI after
 changes. Retain manual-send independently and defer P2 direct email.
 Production HOLD and protection of INV-2026-0001 remain in force.
 
+**8 December 2026 Neon addendum:** [Retention register](engineering/neon-retention-register.json)
+and [binding verification procedure](engineering/staging-binding-verification.md)
+record Development lineage, current source allowlist dependency, read-only
+schema drift and the migration-ledger access gap. Local `npm run test:env-pairing`
+passed 34/34 against main base `79cc1353` with documentation-only changes. Runtime
+attestation remains unverified. Next gate is the owner-only staging baseline readback and a
+sanitised Development migration ledger. No cleanup or configuration authority
+was granted.
+
 ### Requirement reconciliation
 
 **22 October 2026 — targeted #1016 local review corrections (`platform.auth`,
