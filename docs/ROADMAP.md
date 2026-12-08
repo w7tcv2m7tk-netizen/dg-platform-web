@@ -1050,3 +1050,17 @@ No provider CI or authorized staging deployment exists for this candidate.
 Next gate is owner-authorized protected Preview with isolated synthetic
 invoices and authenticated browser verification. Direct email is gated on P1
 staging acceptance. The Production invoice was outside all test scope.
+
+#### Commerce P1 security closeout
+
+Requirement `commerce.invoices`. The isolated PDF candidate upgrades Next.js
+16.4.1 to 16.4.5. The earlier full build at `1762a85c5682ad9cc03acdc08171de72c9ced0e0`
+compiled the app and then exited 1 on the Next.js npm advisory gate.
+The registry identified GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8,
+GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2, GHSA-pc58-hwjq-p385,
+GHSA-rhh4-g77r-r9qj and GHSA-vvgp-ww4w-46vf. The official 16.4.5 release
+patches all seven. PR #1053 still pins 16.4.1 and is independent of P1.
+The security candidate changes only Next.js and its matching runtime
+and compiler dependencies. Hosted acceptance remains blocked until
+exact-head CI and the synthetic protected Preview safeguards are verified.
+P2 and the existing commercial invoice remain outside this release scope.
