@@ -1,4 +1,7 @@
-import { PDFDocument, PageSizes, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, PageSizes, rgb, type PDFFont } from "pdf-lib";
 
 import type { BusinessContext, CommerceBuyerDetails, CommerceLineItem } from "@dg/platform-core";
 
@@ -28,18 +31,16 @@ export function invoicePdfFilename(number: string | null): string {
   return `${stem && /[A-Za-z0-9]/.test(stem) ? stem : "invoice"}.pdf`;
 }
 
+export class InvoicePdfUnsupportedTextError extends Error {
+  constructor() {
+    super("Invoice contains characters outside the supported PDF font.");
+  }
+}
+
+const fontDirectory = join(process.cwd(), "assets/fonts/invoice");
+
 function wrap(text: string, font: PDFFont, size: number, width: number) {
-  // Standard PDF fonts use WinAnsi. Replace unrepresentable glyphs individually.
-  const safe = Array.from(text.replace(/[\t\r]/g, " "), (char) => {
-    if (char === "\n") return char;
-    try {
-      font.encodeText(char);
-      return char;
-    } catch {
-      return "?";
-    }
-  }).join("");
-  return safe.split("\n").flatMap((paragraph) => {
+  return text.split("\n").flatMap((paragraph) => {
     const lines: string[] = [];
     let line = "";
     for (const word of paragraph.trim().split(/ +/)) {
@@ -68,8 +69,26 @@ export async function renderInvoicePdf(
   contact: InvoiceContact | null,
 ) {
   const doc = await PDFDocument.create({ updateMetadata: false });
-  const regular = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.registerFontkit(fontkit);
+  const [regularBytes, boldBytes] = await Promise.all([
+    readFile(join(fontDirectory, "DejaVuSans.ttf")),
+    readFile(join(fontDirectory, "DejaVuSans-Bold.ttf")),
+  ]);
+  const regular = await doc.embedFont(regularBytes, { subset: true });
+  const bold = await doc.embedFont(boldBytes, { subset: true });
+  const supported = new Map([
+    [regular, new Set(regular.getCharacterSet())],
+    [bold, new Set(bold.getCharacterSet())],
+  ]);
+  function printable(text: string, font: PDFFont) {
+    const normalised = text.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, " ");
+    for (const char of normalised) {
+      if (char !== "\n" && !supported.get(font)?.has(char.codePointAt(0)!)) {
+        throw new InvoicePdfUnsupportedTextError();
+      }
+    }
+    return normalised;
+  }
   const ink = rgb(0.08, 0.14, 0.21);
   const subdued = rgb(0.27, 0.35, 0.43);
   const rule = rgb(0.82, 0.87, 0.91);
@@ -96,7 +115,7 @@ export async function renderInvoicePdf(
   let page = doc.addPage(PageSizes.A4);
   let y = height - margin;
   function text(value: string, x: number, at: number, size = 10, font = regular, color = ink) {
-    page.drawText(value, { x, y: at, size, font, color });
+    page.drawText(printable(value, font), { x, y: at, size, font, color });
   }
   function rightText(value: string, x: number, at: number, size = 10, font = regular) {
     text(value, x - font.widthOfTextAtSize(value, size), at, size, font);
@@ -108,12 +127,12 @@ export async function renderInvoicePdf(
     if (y - points >= 55) return false;
     page = doc.addPage(PageSizes.A4);
     y = height - margin;
-    text(wrap(`${title} ${number}`, bold, 14, right - margin)[0], margin, y, 14, bold);
+    text(wrap(printable(`${title} ${number}`, bold), bold, 14, right - margin)[0], margin, y, 14, bold);
     y -= 28;
     return true;
   }
   function block(value: string, size = 10, font = regular, color = ink) {
-    for (const row of wrap(value, font, size, right - margin)) {
+    for (const row of wrap(printable(value, font), font, size, right - margin)) {
       ensureSpace(size + 4);
       text(row, margin, y, size, font, color);
       y -= size + 4;
@@ -160,7 +179,7 @@ export async function renderInvoicePdf(
   function tableHeading() {
     page.drawRectangle({ x: margin, y: y - 6, width: right - margin, height: 21, color: rgb(0.91, 0.95, 0.96) });
     text("Description", margin + 6, y, 9, bold);
-    rightText("Qty", 322, y, 9, bold);
+    rightText("Qty", 306, y, 9, bold);
     rightText(meta.taxInclusive ? "Unit incl. GST" : "Unit excl. GST", 397, y, 9, bold);
     rightText("GST", 463, y, 9, bold);
     rightText("Amount", right - 6, y, 9, bold);
@@ -173,12 +192,12 @@ export async function renderInvoicePdf(
     const rate = item.taxRateBps ?? 0;
     const gst = Math.round(gross * rate / (meta.taxInclusive ? 10000 + rate : 10000));
     const total = meta.taxInclusive ? gross : gross + gst;
-    const rows = wrap(item.description, regular, 10, 226);
+    const rows = wrap(printable(item.description, regular), regular, 10, 226);
     for (const [index, row] of rows.entries()) {
       if (ensureSpace(20)) tableHeading();
       text(row, margin + 6, y);
       if (index === 0) {
-        rightText(String(item.quantity), 322, y);
+        rightText(String(item.quantity), 306, y);
         rightText(amount(item.unitAmountCents), 397, y);
         rightText(amount(gst), 463, y);
         rightText(amount(total), right - 6, y);

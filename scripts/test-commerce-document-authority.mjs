@@ -142,9 +142,9 @@ test("invoice PDF is read-only and uses the session organisation", () => {
 });
 
 test("standard invoice PDFs are deterministic A4 and long invoices paginate", async () => {
-  const { renderInvoicePdf, invoicePdfFilename } = await import("../src/lib/invoice-pdf.ts");
+  const { InvoicePdfUnsupportedTextError, renderInvoicePdf, invoicePdfFilename } = await import("../src/lib/invoice-pdf.ts");
   const { PDFDocument, PageSizes } = await import("pdf-lib");
-  const line = { description: "Synthetic consulting", quantity: 2, unitAmountCents: 150000, taxRateBps: 1000 };
+  const line = { description: "Conseil européen – Te Reo Māori — l’été", quantity: 2, unitAmountCents: 150000, taxRateBps: 1000 };
   const invoice = {
     invoiceNumber: "SYN-2026-0001",
     status: "sent",
@@ -154,19 +154,30 @@ test("standard invoice PDFs are deterministic A4 and long invoices paginate", as
     subtotalCents: 300000,
     taxCents: 30000,
     totalCents: 330000,
-    notes: "Synthetic layout fixture.",
-    metadata: { buyer: { name: "Example Test Buyer" } },
+    notes: "Currency glyphs: € £ ¥ ₹. Address: 4 Rue de l’Église, Pōneke.",
+    metadata: { buyer: { name: "Sébastien Léger" } },
     lineItems: [line],
   };
   const business = {
-    identity: { businessName: "Example Test Supplier", abn: "12 345 678 901" },
+    identity: { businessName: "Aëtherra", abn: "12 345 678 901" },
     contact: { businessEmail: "supplier@example.test" },
-    profile: { taxSettings: { gstRegistered: true } },
+    profile: {
+      taxSettings: { gstRegistered: true },
+      bankDetails: { accountName: "Synthetic Account", bsb: "000-000", accountNumber: "00000000" },
+    },
   };
 
   const preview = await renderInvoicePdf(invoice, business, null);
   const download = await renderInvoicePdf(invoice, business, null);
   assert.deepEqual(preview, download);
+  assert.ok(download.length < 80_000, "a standard invoice should remain compact");
+  await assert.rejects(
+    renderInvoicePdf({ ...invoice, notes: "Unsupported 漢" }, business, null),
+    InvoicePdfUnsupportedTextError,
+  );
+  if (process.env.DG_SYNTHETIC_INVOICE_PDF) {
+    fs.writeFileSync(process.env.DG_SYNTHETIC_INVOICE_PDF, download, { flag: "wx" });
+  }
   const standard = await PDFDocument.load(download);
   assert.equal(standard.getPageCount(), 1);
   assert.deepEqual(Object.values(standard.getPage(0).getSize()), PageSizes.A4);

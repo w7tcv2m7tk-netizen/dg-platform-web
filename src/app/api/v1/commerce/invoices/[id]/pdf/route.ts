@@ -1,6 +1,6 @@
 import { getBusinessContext, getContact, getInvoice, sessionHasFeature } from "@dg/platform-core";
 
-import { invoicePdfFilename, renderInvoicePdf } from "@/lib/invoice-pdf";
+import { InvoicePdfUnsupportedTextError, invoicePdfFilename, renderInvoicePdf } from "@/lib/invoice-pdf";
 import { isNextResponse, requireFeature, requirePlatformAuth } from "@/lib/platform-api";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -27,7 +27,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       ? getContact(session.organisationId, invoice.contactId)
       : null,
   ]);
-  const bytes = await renderInvoicePdf(invoice, business, contact);
+  let bytes: Uint8Array;
+  try {
+    bytes = await renderInvoicePdf(invoice, business, contact);
+  } catch (error) {
+    if (!(error instanceof InvoicePdfUnsupportedTextError)) throw error;
+    return Response.json(
+      { error: { code: "invoice_pdf_unsupported_text", message: error.message } },
+      { status: 422, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   const disposition = new URL(request.url).searchParams.has("download") ? "attachment" : "inline";
   return new Response(new Uint8Array(bytes), {
     headers: {

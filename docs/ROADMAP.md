@@ -1034,3 +1034,19 @@ download remain unverified. The renderer uses standard PDF fonts and substitutes
 unsupported glyphs. Next action is review of this candidate and a separately
 authorized protected Preview test with synthetic invoice data. Full build,
 hosted verification and Production approval remain pending.
+
+#### 8 December 2026 — Invoice PDF release acceptance follow-up
+
+Requirement `commerce.invoices`. The existing PDF candidate retains its original
+commits and embeds subsetted DejaVu Sans regular and bold from version 2.37
+(`dejavu-fonts-ttf@2.37.3`) with the unmodified upstream license under
+`assets/fonts/invoice`. NFC-normalized names, Māori macrons, accented European
+text, apostrophes, dashes, and € £ ¥ ₹ were visually inspected and extracted
+verbatim with macOS PDFKit. The renderer reports unsupported characters without
+altering the invoice. CJK, emoji, and general complex-script layout are outside
+the verified coverage. A4, pagination, and deterministic bytes passed in local
+synthetic renderer tests. TypeScript and the 14 targeted checks passed.
+No provider CI or authorized staging deployment exists for this candidate.
+Next gate is owner-authorized protected Preview with isolated synthetic
+invoices and authenticated browser verification. Direct email is gated on P1
+staging acceptance. The Production invoice was outside all test scope.
