@@ -1019,7 +1019,7 @@ acceptance, then separately approve dependency merges/Production deployment.
 
 Requirement `commerce.invoices` in the platform catalogue. Independent candidate branch
 `fix/commerce-invoice-pdf-20261208` starts at `79cc1353ff2002a8fe5587dcfd0b61a7a0c571b4`.
-The invoice detail page uses the tenant-authorized invoice PDF route for preview
+Implementation commit `58427d48`. The invoice detail page uses the tenant-authorized invoice PDF route for preview
 and download with the same renderer. Stored subtotal, GST and total are carried
 through without updating invoice data. The PDF route does not send email.
 
@@ -1028,7 +1028,8 @@ Verified locally on the candidate source on 8 December 2026.
 `node --experimental-strip-types --import ./scripts/register-ts-resolver.mjs --test scripts/test-commerce-document-authority.mjs scripts/test-commerce-relationship-isolation.mjs`
 passed 14/14 using synthetic fixtures and static authorization checks. Repeated
 renders of the same invoice snapshot are byte-identical. Standard fixture is one
-A4 page and a 48-line fixture paginates. Hosted authorization and browser
+A4 page and a 48-line fixture paginates. macOS PDFKit text extraction and visual
+inspection of the synthetic A4 sheet confirmed the totals and layout. Hosted authorization and browser
 download remain unverified. The renderer uses standard PDF fonts and substitutes
 unsupported glyphs. Next action is review of this candidate and a separately
 authorized protected Preview test with synthetic invoice data. Full build,
