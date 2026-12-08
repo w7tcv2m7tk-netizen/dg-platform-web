@@ -83,6 +83,25 @@ attestation remains unverified. Next gate is the owner-only staging baseline rea
 sanitised Development migration ledger. No cleanup or configuration authority
 was granted.
 
+**Controlled implementation — `platform.release_engineering`.**
+Local `docs/digitalgate-infrastructure-stabilisation-20261208` now contains the
+[read-only gate and owner package](engineering/staging-release-gate.md).
+`scripts/staging-release-gate.mjs` validates clean exact source, required
+GitHub Actions, Vercel/Neon metadata, separate signed observations, protection,
+read-only runtime health, safe evidence output and rollback identity. The
+full gate awaits an approved baseline and independent configuration/runtime
+collectors. No runtime receipt or deploy authority exists.
+
+On 8 December 2026, `node --test scripts/test-staging-release-gate.mjs scripts/test-env-pairing.mjs scripts/test-verify-env.mjs`
+passed 53/53 locally with synthetic provider inputs. The real `--ci-only`
+entry point passed at #1054 exact head `7125718a199d1357b1a81da84ddb33cc38889587`,
+GitHub runs 47986344474 and 47986344463. Vercel staging metadata remains blocked
+with connector HTTP 404. Neon metadata confirmed the intended endpoint. No
+staging deployment, hosted app validation or provider mutation occurred.
+Next gate is one owner-approved effective legacy baseline or the Vercel-only
+replacement proposal, followed by separate deployment approval and three
+independently verified protected releases. Production HOLD remains.
+
 ### Requirement reconciliation
 
 **22 October 2026 — targeted #1016 local review corrections (`platform.auth`,
