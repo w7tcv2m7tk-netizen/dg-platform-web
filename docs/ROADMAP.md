@@ -1114,3 +1114,53 @@ Requirement `platform.release_engineering`. [Fixture register and approval gates
 9 December 2026 verification is source and historical evidence review only. Developer SSD and DigitalGate preflight passed. No application tests or hosted fixture checks were run for this documentation change. Production fixture readiness remains HOLD. Next, the owner verifies existing equivalent tenant identities and the billing, communications, automation and reporting restrictions. Any gaps require separate control approval before tenant or draft creation.
 
 The [release authority proposal](engineering/staging-authority-proposal.md) is a separate review item for `platform.release_engineering`. It requires owner adoption. Existing approval procedures remain in force for staging bootstrap. Production fixture provisioning is deferred while reusable isolated staging fixtures are established.
+
+### 8 December 2026 — Commerce invoice PDF remediation
+
+Requirement `commerce.invoices` in the platform catalogue. Independent candidate branch
+`fix/commerce-invoice-pdf-20261208` starts at `79cc1353ff2002a8fe5587dcfd0b61a7a0c571b4`.
+Implementation commit `58427d48`. The invoice detail page uses the tenant-authorized invoice PDF route for preview
+and download with the same renderer. Stored subtotal, GST and total are carried
+through without updating invoice data. The PDF route does not send email.
+
+Verified locally on the candidate source on 8 December 2026.
+`npm run db:generate` and `./node_modules/.bin/tsc --noEmit` passed.
+`node --experimental-strip-types --import ./scripts/register-ts-resolver.mjs --test scripts/test-commerce-document-authority.mjs scripts/test-commerce-relationship-isolation.mjs`
+passed 14/14 using synthetic fixtures and static authorization checks. Repeated
+renders of the same invoice snapshot are byte-identical. Standard fixture is one
+A4 page and a 48-line fixture paginates. macOS PDFKit text extraction and visual
+inspection of the synthetic A4 sheet confirmed the totals and layout. Hosted authorization and browser
+download remain unverified. The renderer uses standard PDF fonts and substitutes
+unsupported glyphs. Next action is review of this candidate and a separately
+authorized protected Preview test with synthetic invoice data. Full build,
+hosted verification and Production approval remain pending.
+
+#### 8 December 2026 — Invoice PDF release acceptance follow-up
+
+Requirement `commerce.invoices`. The existing PDF candidate retains its original
+commits and embeds subsetted DejaVu Sans regular and bold from version 2.37
+(`dejavu-fonts-ttf@2.37.3`) with the unmodified upstream license under
+`assets/fonts/invoice`. NFC-normalized names, Māori macrons, accented European
+text, apostrophes, dashes, and € £ ¥ ₹ were visually inspected and extracted
+verbatim with macOS PDFKit. The renderer reports unsupported characters without
+altering the invoice. CJK, emoji, and general complex-script layout are outside
+the verified coverage. A4, pagination, and deterministic bytes passed in local
+synthetic renderer tests. TypeScript and the 14 targeted checks passed.
+No provider CI or authorized staging deployment exists for this candidate.
+Next gate is owner-authorized protected Preview with isolated synthetic
+invoices and authenticated browser verification. Direct email is gated on P1
+staging acceptance. The Production invoice was outside all test scope.
+
+#### Commerce P1 security closeout
+
+Requirement `commerce.invoices`. The isolated PDF candidate upgrades Next.js
+16.4.1 to 16.4.5. The earlier full build at `1762a85c5682ad9cc03acdc08171de72c9ced0e0`
+compiled the app and then exited 1 on the Next.js npm advisory gate.
+The registry identified GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8,
+GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2, GHSA-pc58-hwjq-p385,
+GHSA-rhh4-g77r-r9qj and GHSA-vvgp-ww4w-46vf. The official 16.4.5 release
+patches all seven. PR #1053 still pins 16.4.1 and is independent of P1.
+The security candidate changes only Next.js and its matching runtime
+and compiler dependencies. Hosted acceptance remains blocked until
+exact-head CI and the synthetic protected Preview safeguards are verified.
+P2 and the existing commercial invoice remain outside this release scope.
