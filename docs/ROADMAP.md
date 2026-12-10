@@ -1106,3 +1106,9 @@ baseline, not the unpublished follow-up. Source is IMPLEMENTED locally; hosted
 follow-up and Production verification remain BLOCKED. Publish existing #1040 only
 under the controlled release gate, require fresh CI and protected hosted
 acceptance, then separately approve dependency merges/Production deployment.
+
+### Permanent Production acceptance fixtures
+
+Requirement `platform.release_engineering`. [Fixture register and approval gates](PRODUCTION-ACCEPTANCE-FIXTURES.md), branch `docs/digitalgate-infrastructure-stabilisation-20261208`, based on `dde5bfa4`. PR #1054 remains pinned to `7125718a199d1357b1a81da84ddb33cc38889587`.
+
+9 December 2026 verification is source and historical evidence review only. Developer SSD and DigitalGate preflight passed. No application tests or hosted fixture checks were run for this documentation change. Production fixture readiness remains HOLD. Next, the owner verifies existing equivalent tenant identities and the billing, communications, automation and reporting restrictions. Any gaps require separate control approval before tenant or draft creation.
