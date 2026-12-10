@@ -1,38 +1,5 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/lead-followups",
-      "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/pagespeed",
-      "schedule": "0 6 * * *"
-    },
-    {
-      "path": "/api/cron/ota-ical-sync",
-      "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/cron/ai-visibility-monitoring",
-      "schedule": "30 5 * * *"
-    },
-    {
-      "path": "/api/cron/seo-monitoring",
-      "schedule": "45 5 * * *"
-    },
-    {
-      "path": "/api/cron/scheduled-emails",
-      "schedule": "0 9 * * *"
-    },
-    {
-      "path": "/api/cron/billing-dunning",
-      "schedule": "0 7 * * *"
-    },
-    {
-      "path": "/api/cron/ai-gateway-maintenance",
-      "schedule": "*/5 * * * *"
-    }
-  ],
+  "crons": [],
   "git": {
     "deploymentEnabled": {
       "work/commercial-readiness": false,
@@ -46,7 +13,8 @@
       "fix/single-use-checkout-admission-20261027": false,
       "integration/checkout-security-20261027": false,
       "feat/restricted-runtime-permissions-20261027": false,
-      "review/pr1035-finance-beta-20261101": false
+      "review/pr1035-finance-beta-20261101": false,
+      "staging/commerce-p1-attestation-20261210": false
     }
   }
 }
