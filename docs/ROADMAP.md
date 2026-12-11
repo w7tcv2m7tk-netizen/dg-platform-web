@@ -1164,3 +1164,16 @@ The security candidate changes only Next.js and its matching runtime
 and compiler dependencies. Hosted acceptance remains blocked until
 exact-head CI and the synthetic protected Preview safeguards are verified.
 P2 and the existing commercial invoice remain outside this release scope.
+
+### Staging attestation runtime-permissions validation
+
+Requirement `platform.release_engineering`, draft PR #1055, staging branch
+`staging/commerce-p1-attestation-20261210`. The checker recognises only the two
+reviewed SQL templates at the Preview attestation route. Production relation
+grants, generated SQL and migration-ledger exclusion are preserved.
+
+11 December 2026 local validation on the corrected source based on `fe79abce`.
+The GitHub failure reproduced before the change. After classification, the
+runtime-permissions manifest suite and checkout release suite passed locally.
+Exact-head CI and the full Node 24 build are tracked in PR #1055. Hosted
+verification is pending dedicated project configuration and deployment authority.
