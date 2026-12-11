@@ -323,6 +323,15 @@ export function reviewedIdentityMetadataSql(file,sql) {
     createHash("sha256").update(sql).digest("hex") === "acf8c5b40cd5e33a2e19fce534b7eec01b7dcf73ed47a4ea11abe2e7ef601d27";
 }
 
+// The Preview route checks the dedicated staging endpoint and role before these reads.
+// Exact SELECT templates only. This classification never produces runtime grants.
+export function reviewedStagingAttestationSql(file, sql) {
+  if (file !== "src/app/api/v1/operator/staging-runtime-attestation/route.ts") return false;
+  const digest = createHash("sha256").update(sql).digest("hex");
+  return digest === "7bf5b90087585f38ad90efcd8912cd2a973fcecff9d6665f8995220fdff9dd61" // Role, membership and marker.
+    || digest === "eb612d779b86e7b84512d2cd4c1e21c390ee98a832d378334728de14b47ac3a9"; // Ledger checksum.
+}
+
 function tableUsage(root) {
   const models = parsePrismaModels(root);
   const byCamel = new Map(models.map(({ model, table }) => [model[0].toLowerCase() + model.slice(1), table]));
@@ -352,7 +361,7 @@ function tableUsage(root) {
     }
     if (!source.includes("queryRaw") && !source.includes("executeRaw")) continue;
     for (const sql of extractSqlTemplates(source)) {
-      if (reviewedIdentityMetadataSql(relative,sql)) continue;
+      if (reviewedIdentityMetadataSql(relative,sql) || reviewedStagingAttestationSql(relative, sql)) continue;
       if (/\b(?:ALTER|CREATE|DROP|GRANT|REVOKE|TRUNCATE|SET\s+ROLE|SET\s+SESSION\s+AUTHORIZATION)\b/i.test(sql)) {
         ddl.push({ file: relative, statement: sql.slice(0, 160).replace(/\s+/g, " ") });
       }

@@ -1,0 +1,35 @@
+{
+  "asOf": "2026-12-08",
+  "authority": "audit-only",
+  "projects": [
+    {
+      "id": "gentle-sky-35028642",
+      "disposition": "retain",
+      "branches": [
+        { "id": "br-old-shadow-a7ffezls", "name": "production", "disposition": "retain", "dependency": "Protected default; serving Production endpoint candidate." },
+        { "id": "br-wild-sun-a7cyzwq9", "name": "dg-home-pre-regression-restore (1)", "disposition": "retain", "dependency": "Protected historical recovery and parent of Development." },
+        { "id": "br-rough-river-a77m9rf1", "name": "development", "disposition": "hold", "dependency": "Main still permits its endpoint in the development allowlist; live consumer absence and migration ledger parity unverified." },
+        { "id": "br-square-moon-a7msohjg", "name": "p0-growth-binding/release/checkout-integrated-main-20261114", "disposition": "hold", "dependency": "Historical deployment and custom alias. Coordinated retirement requires present-day reference and rollback checks." },
+        { "id": "br-misty-frog-a72loj0d", "name": "preview/fix/p0-runtime-identity-production-minimal-20261113", "disposition": "hold", "dependency": "Historical deployment and branch-specific pooled/direct Vercel environment records." },
+        { "id": "br-royal-mouse-a7b9tku2", "name": "p0-pitr-10m-proof-20261113", "disposition": "retirement-review", "dependency": "No deployment found in dated search; unique PITR evidence and retained restore alternative unverified." },
+        { "id": "br-withered-hat-a7py68sn", "name": "p0-current-head-role-recovery-proof-20261113", "disposition": "retirement-review", "dependency": "No alias found in dated search; retain until role recovery proof and data provenance are preserved." },
+        { "id": "br-shiny-art-a7wnsqmc", "name": "p0-recovery-rehearsal-isolated-20261113", "disposition": "retirement-review", "dependency": "No deployment found in dated search; retain until independent rehearsal evidence and alternate rollback are verified." }
+      ]
+    },
+    {
+      "id": "misty-smoke-15171208",
+      "disposition": "certification-candidate",
+      "branches": [
+        { "id": "br-spring-river-a7tts6ek", "name": "test", "disposition": "retain", "dependency": "Intended persistent synthetic staging, endpoint ep-nameless-poetry-a7006jgc; binding, data provenance, runtime role and viability unverified." }
+      ]
+    },
+    {
+      "id": "solitary-wind-79070027",
+      "disposition": "retirement-review",
+      "branches": [
+        { "id": "br-noisy-cloud-a7wwxg2t", "name": "certification", "disposition": "hold", "dependency": "Preserve role certification evidence and confirm no unique rollback material." },
+        { "id": "br-wispy-bar-a72vefy8", "name": "checkout-admission-migration-rehearsal-20261110", "disposition": "hold", "dependency": "Preserve migration rehearsal evidence and prove no CI or operational references." }
+      ]
+    }
+  ]
+}

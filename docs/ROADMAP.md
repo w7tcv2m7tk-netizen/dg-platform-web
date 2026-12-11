@@ -40,6 +40,99 @@ Each task references an existing requirement ID. Before closure, record implemen
 
 **Approved delivery order:** **P0 commercial launch → P1 prospecting → P1 Aida/Business Brain → P1 Daily Business Briefings → P1 AI Voice.** CRM/automation, platform experience, Industry Apps and integrations retain their existing requirements and support these workstreams; no new expansion is authorised here.
 
+### P0 platform engineering — infrastructure stabilisation and release engineering
+
+Requirement `platform.release_engineering`. Owner directive of 8 December 2026
+authorises assessment, implementation planning and non-destructive repository
+preparation. Provider, credential, deployment and Governance mutations require
+separate approval. The work supports P0 commercial launch without changing its
+release gates.
+
+**IN PROGRESS — assessment and draft acceptance contract only.** Local branch
+`docs/digitalgate-infrastructure-stabilisation-20261208` is based on
+`79cc1353ff2002a8fe5587dcfd0b61a7a0c571b4`. The proposed
+[staging evidence schema](engineering/staging-release-evidence.schema.json)
+defines the non-secret acceptance record. Shape validation is not runtime
+attestation or release authority. The independent provider baseline and
+operational verifier are pending. On 8 December 2026, local AJV validation
+accepted the synthetic passing record and rejected nine unsafe, incomplete or
+secret-bearing record variants (10/10). No deployed runtime was tested.
+
+Next: approve an owner-readable, non-secret effective configuration baseline
+for the existing staging project, including external Neon project/action
+mapping, protected Preview, synthetic-only database, restricted roles,
+test-only payment and outbound isolation. If those controls cannot be
+independently verified and enforced, approve a dedicated staging replacement.
+Then implement and test a fail-closed verifier with an exact-source deployment
+receipt and demonstrate three consecutive independently verified synthetic
+releases without rebinding, unplanned branches, real side effects or routine
+provider intervention.
+
+PR #1054 at `7125718a199d1357b1a81da84ddb33cc38889587` remains the first
+independent Commerce PDF recovery candidate after baseline acceptance. Keep
+Next.js 16.4.5 during #1053 reconciliation and rerun exact-head CI after
+changes. Retain manual-send independently and defer P2 direct email.
+Production HOLD and protection of INV-2026-0001 remain in force.
+
+**8 December 2026 Neon addendum:** [Retention register](engineering/neon-retention-register.json)
+and [binding verification procedure](engineering/staging-binding-verification.md)
+record Development lineage, current source allowlist dependency, read-only
+schema drift and the migration-ledger access gap. Local `npm run test:env-pairing`
+passed 34/34 against main base `79cc1353` with documentation-only changes. Runtime
+attestation remains unverified. Next gate is the owner-only staging baseline readback and a
+sanitised Development migration ledger. No cleanup or configuration authority
+was granted.
+
+**Controlled implementation — `platform.release_engineering`.**
+Local `docs/digitalgate-infrastructure-stabilisation-20261208` now contains the
+[read-only gate and owner package](engineering/staging-release-gate.md).
+`scripts/staging-release-gate.mjs` validates clean exact source, required
+GitHub Actions, Vercel/Neon metadata, separate signed observations, protection,
+read-only runtime health, safe evidence output and rollback identity. The
+full gate awaits an approved baseline and independent configuration/runtime
+collectors. No runtime receipt or deploy authority exists.
+
+On 8 December 2026, `node --test scripts/test-staging-release-gate.mjs scripts/test-env-pairing.mjs scripts/test-verify-env.mjs`
+passed 53/53 locally with synthetic provider inputs. The real `--ci-only`
+entry point passed at #1054 exact head `7125718a199d1357b1a81da84ddb33cc38889587`,
+GitHub runs 47986344474 and 47986344463. Vercel staging metadata remains blocked
+with connector HTTP 404. Neon metadata confirmed the intended endpoint. No
+staging deployment, hosted app validation or provider mutation occurred.
+Next gate is one owner-approved effective legacy baseline or the Vercel-only
+replacement proposal, followed by separate deployment approval and three
+independently verified protected releases. Production HOLD remains.
+
+**Dedicated staging implementation — `platform.release_engineering`.**
+The owner selected a Vercel-only replacement reusing Neon
+`misty-smoke-15171208 / test / ep-nameless-poetry-a7006jgc`. See the
+[owner provisioning package](engineering/dedicated-staging-provisioning.md)
+and [executable gate runbook](engineering/staging-release-gate.md).
+The gate collects redacted provider metadata, rejects drift, and verifies a
+nonce-bound runtime receipt from the protected staging route. The route
+checks the effective database endpoint, restricted role, persisted synthetic
+marker, and actual Prisma ledger. Dedicated Preview request handling rejects
+known unsafe payment, outbound and cron credentials. Bootstrap requires no
+prior deployment and allows quarantine only.
+
+Verified locally on 8 December 2026 on
+`docs/digitalgate-infrastructure-stabilisation-20261208`, preserving
+`980ea6e642118578856a3192f77f2bfc1cd5832f`.
+`node --test scripts/test-staging-release-gate.mjs scripts/test-staging-runtime-attestation.mjs scripts/test-env-pairing.mjs scripts/test-verify-env.mjs`
+passed 73/73 including the 34 baseline environment tests.
+`npm run db:generate` and `./node_modules/.bin/tsc --noEmit` passed.
+The restricted-role, persisted marker and Prisma ledger queries passed on
+socket-only disposable PostgreSQL. The first fixture startup was rejected for
+a socket pathname exceeding the platform limit; the shorter SSD path passed.
+No authenticated hosted observation or full build of the new tooling was run.
+
+**BLOCKED for hosted staging** pending separately approved provisioning,
+restricted staging database evidence, authenticated provider read access and
+trusted upload provenance. The existing #1054 exact head remains preserved;
+it does not contain the attestation route. A separate infrastructure-enabled
+staging head requires a fresh build and exact-head CI before deployment.
+No provider, authority or Production changes. Existing retention decisions
+and the commercial invoice remain protected.
+
 ### Requirement reconciliation
 
 **22 October 2026 — targeted #1016 local review corrections (`platform.auth`,
@@ -1013,3 +1106,74 @@ baseline, not the unpublished follow-up. Source is IMPLEMENTED locally; hosted
 follow-up and Production verification remain BLOCKED. Publish existing #1040 only
 under the controlled release gate, require fresh CI and protected hosted
 acceptance, then separately approve dependency merges/Production deployment.
+
+### Permanent Production acceptance fixtures
+
+Requirement `platform.release_engineering`. [Fixture register and approval gates](PRODUCTION-ACCEPTANCE-FIXTURES.md), branch `docs/digitalgate-infrastructure-stabilisation-20261208`, based on `dde5bfa4`. PR #1054 remains pinned to `7125718a199d1357b1a81da84ddb33cc38889587`.
+
+9 December 2026 verification is source and historical evidence review only. Developer SSD and DigitalGate preflight passed. No application tests or hosted fixture checks were run for this documentation change. Production fixture readiness remains HOLD. Next, the owner verifies existing equivalent tenant identities and the billing, communications, automation and reporting restrictions. Any gaps require separate control approval before tenant or draft creation.
+
+The [release authority proposal](engineering/staging-authority-proposal.md) is a separate review item for `platform.release_engineering`. It requires owner adoption. Existing approval procedures remain in force for staging bootstrap. Production fixture provisioning is deferred while reusable isolated staging fixtures are established.
+
+### 8 December 2026 — Commerce invoice PDF remediation
+
+Requirement `commerce.invoices` in the platform catalogue. Independent candidate branch
+`fix/commerce-invoice-pdf-20261208` starts at `79cc1353ff2002a8fe5587dcfd0b61a7a0c571b4`.
+Implementation commit `58427d48`. The invoice detail page uses the tenant-authorized invoice PDF route for preview
+and download with the same renderer. Stored subtotal, GST and total are carried
+through without updating invoice data. The PDF route does not send email.
+
+Verified locally on the candidate source on 8 December 2026.
+`npm run db:generate` and `./node_modules/.bin/tsc --noEmit` passed.
+`node --experimental-strip-types --import ./scripts/register-ts-resolver.mjs --test scripts/test-commerce-document-authority.mjs scripts/test-commerce-relationship-isolation.mjs`
+passed 14/14 using synthetic fixtures and static authorization checks. Repeated
+renders of the same invoice snapshot are byte-identical. Standard fixture is one
+A4 page and a 48-line fixture paginates. macOS PDFKit text extraction and visual
+inspection of the synthetic A4 sheet confirmed the totals and layout. Hosted authorization and browser
+download remain unverified. The renderer uses standard PDF fonts and substitutes
+unsupported glyphs. Next action is review of this candidate and a separately
+authorized protected Preview test with synthetic invoice data. Full build,
+hosted verification and Production approval remain pending.
+
+#### 8 December 2026 — Invoice PDF release acceptance follow-up
+
+Requirement `commerce.invoices`. The existing PDF candidate retains its original
+commits and embeds subsetted DejaVu Sans regular and bold from version 2.37
+(`dejavu-fonts-ttf@2.37.3`) with the unmodified upstream license under
+`assets/fonts/invoice`. NFC-normalized names, Māori macrons, accented European
+text, apostrophes, dashes, and € £ ¥ ₹ were visually inspected and extracted
+verbatim with macOS PDFKit. The renderer reports unsupported characters without
+altering the invoice. CJK, emoji, and general complex-script layout are outside
+the verified coverage. A4, pagination, and deterministic bytes passed in local
+synthetic renderer tests. TypeScript and the 14 targeted checks passed.
+No provider CI or authorized staging deployment exists for this candidate.
+Next gate is owner-authorized protected Preview with isolated synthetic
+invoices and authenticated browser verification. Direct email is gated on P1
+staging acceptance. The Production invoice was outside all test scope.
+
+#### Commerce P1 security closeout
+
+Requirement `commerce.invoices`. The isolated PDF candidate upgrades Next.js
+16.4.1 to 16.4.5. The earlier full build at `1762a85c5682ad9cc03acdc08171de72c9ced0e0`
+compiled the app and then exited 1 on the Next.js npm advisory gate.
+The registry identified GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8,
+GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2, GHSA-pc58-hwjq-p385,
+GHSA-rhh4-g77r-r9qj and GHSA-vvgp-ww4w-46vf. The official 16.4.5 release
+patches all seven. PR #1053 still pins 16.4.1 and is independent of P1.
+The security candidate changes only Next.js and its matching runtime
+and compiler dependencies. Hosted acceptance remains blocked until
+exact-head CI and the synthetic protected Preview safeguards are verified.
+P2 and the existing commercial invoice remain outside this release scope.
+
+### Staging attestation runtime-permissions validation
+
+Requirement `platform.release_engineering`, draft PR #1055, staging branch
+`staging/commerce-p1-attestation-20261210`. The checker recognises only the two
+reviewed SQL templates at the Preview attestation route. Production relation
+grants, generated SQL and migration-ledger exclusion are preserved.
+
+11 December 2026 local validation on the corrected source based on `fe79abce`.
+The GitHub failure reproduced before the change. After classification, the
+runtime-permissions manifest suite and checkout release suite passed locally.
+Exact-head CI and the full Node 24 build are tracked in PR #1055. Hosted
+verification is pending dedicated project configuration and deployment authority.

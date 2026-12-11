@@ -134,6 +134,14 @@ export const PLATFORM_ROADMAP: RoadmapItem[] = [
     href: "/dashboard/settings/roadmap",
   },
   {
+    id: "platform.release_engineering",
+    area: "Platform",
+    label: "P0 infrastructure stabilisation and release engineering",
+    description: "Approved staging isolation baseline, exact-head release verification, and cost controls",
+    status: "in_progress",
+    priority: "high",
+  },
+  {
     id: "platform.settings",
     area: "Platform",
     label: "Settings",
